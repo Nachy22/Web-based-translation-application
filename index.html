@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Translator</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #eef1f7;
+      --card:      #ffffff;
+      --panel:     #f8f9fc;
+      --border:    #e4e8f0;
+      --border2:   #dde2ed;
+      --text:      #1a1d23;
+      --text-mute: #6b7280;
+      --label:     #aab0c0;
+      --select-bg: #ffffff;
+      --footer-border: #e8eaf0;
+      --action-hover: #eef0f6;
+      --shadow:    0 8px 40px rgba(0,0,0,0.08);
+    }
+
+    body.dark {
+      --bg:        #0f1117;
+      --card:      #1a1d27;
+      --panel:     #22263a;
+      --border:    #2e3350;
+      --border2:   #2e3350;
+      --text:      #e8eaf0;
+      --text-mute: #9ca3af;
+      --label:     #5a6080;
+      --select-bg: #1a1d27;
+      --footer-border: #2e3350;
+      --action-hover: #2a2f45;
+      --shadow:    0 8px 40px rgba(0,0,0,0.4);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: background .3s;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 28px 32px 32px;
+      width: 100%;
+      max-width: 740px;
+      box-shadow: var(--shadow);
+      transition: background .3s, box-shadow .3s;
+    }
+
+    /* ── Dark mode toggle ── */
+    .top-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 16px;
+    }
+
+    .theme-btn {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 50px;
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-mute);
+      cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+      transition: background .2s, border-color .2s, color .2s;
+    }
+    .theme-btn:hover { border-color: #4a9eff; color: var(--text); }
+    .theme-btn .icon { font-size: 15px; }
+
+    /* ── Language bar ── */
+    .lang-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .lang-bar select {
+      appearance: none;
+      background: var(--select-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+      border: 1.5px solid var(--border2);
+      border-radius: 10px;
+      padding: 9px 34px 9px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color .2s, background .3s, color .3s;
+    }
+    .lang-bar select:focus { outline: none; border-color: #4a9eff; }
+
+    #sourceLang { width: 160px; }
+    #targetLang { width: 140px; margin-left: auto; }
+
+    .swap-btn {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border2);
+      background: var(--select-bg);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: background .2s, border-color .2s, transform .3s;
+      flex-shrink: 0;
+    }
+    .swap-btn:hover { background: var(--action-hover); border-color: #4a9eff; }
+    .swap-btn.spin { transform: rotate(180deg); }
+    .swap-btn svg { width: 18px; height: 18px; color: var(--text-mute); }
+
+    /* ── Text panels ── */
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      transition: background .3s, border-color .3s;
+    }
+
+    .panel-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--label);
+      letter-spacing: .04em;
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      flex: 1;
+      resize: none;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 18px;
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 110px;
+      outline: none;
+      transition: color .3s;
+    }
+    textarea::placeholder { color: var(--label); }
+
+    .output-text {
+      flex: 1;
+      font-size: 18px;
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 110px;
+      word-break: break-word;
+      transition: color .3s;
+    }
+    .output-text.placeholder { color: var(--label); font-style: italic; }
+
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 10px;
+      border-top: 1px solid var(--footer-border);
+      padding-top: 10px;
+    }
+
+    .action-btn {
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-mute);
+      cursor: pointer;
+      display: flex; align-items: center; gap: 5px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      transition: background .15s, color .15s;
+    }
+    .action-btn:hover { background: var(--action-hover); color: var(--text); }
+    .action-btn svg { width: 15px; height: 15px; }
+
+    .char-count {
+      margin-left: auto;
+      font-size: 12px;
+      color: #b0b8ca;
+    }
+    .char-count.warn { color: #f59e0b; }
+    .char-count.over { color: #ef4444; }
+
+    /* ── Translate button ── */
+    .translate-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    .translate-btn {
+      background: linear-gradient(135deg, #3b9eff 0%, #1d7fe0 100%);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 60px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(59,158,255,0.35);
+      transition: transform .15s, box-shadow .15s, filter .15s;
+    }
+    .translate-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(59,158,255,0.4); }
+    .translate-btn:active { transform: translateY(0); }
+    .translate-btn:disabled { filter: grayscale(.5) opacity(.7); cursor: default; transform: none; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 28px; left: 50%; transform: translateX(-50%) translateY(60px);
+      background: #1a1d23;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity .25s, transform .25s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Loader ── */
+    .loader {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 520px) {
+      .panels { grid-template-columns: 1fr; }
+      #targetLang { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <!-- Dark mode toggle -->
+  <div class="top-bar">
+    <button class="theme-btn" id="themeBtn">
+      <span class="icon">🌙</span>
+      <span class="label">Dark mode</span>
+    </button>
+  </div>
+
+  <!-- Language bar -->
+  <div class="lang-bar">
+    <select id="sourceLang">
+      <option value="auto">Detect Language</option>
+      <option value="en" selected>English</option>
+      <option value="fr">French</option>
+      <option value="es">Spanish</option>
+      <option value="de">German</option>
+      <option value="zh">Chinese</option>
+      <option value="ar">Arabic</option>
+      <option value="pt">Portuguese</option>
+      <option value="ru">Russian</option>
+      <option value="ja">Japanese</option>
+    </select>
+
+    <button class="swap-btn" id="swapBtn" title="Swap languages">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+      </svg>
+    </button>
+
+    <select id="targetLang">
+      <option value="fr" selected>French</option>
+      <option value="en">English</option>
+      <option value="es">Spanish</option>
+      <option value="de">German</option>
+      <option value="zh">Chinese</option>
+      <option value="ar">Arabic</option>
+      <option value="pt">Portuguese</option>
+      <option value="ru">Russian</option>
+      <option value="ja">Japanese</option>
+    </select>
+  </div>
+
+  <!-- Panels -->
+  <div class="panels">
+    <!-- Input -->
+    <div class="panel">
+      <div class="panel-label">Input</div>
+      <textarea id="inputText" maxlength="500" placeholder="Enter text…">Hello, how are you</textarea>
+      <div class="panel-footer">
+        <button class="action-btn" id="listenInput" title="Listen">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/>
+          </svg>
+          Listen
+        </button>
+        <button class="action-btn" id="copyInput" title="Copy">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+          </svg>
+          Copy
+        </button>
+        <span class="char-count" id="charCount">18/500</span>
+      </div>
+    </div>
+
+    <!-- Output -->
+    <div class="panel">
+      <div class="panel-label">Output</div>
+      <div class="output-text" id="outputText">Bonjour, comment allez-vous</div>
+      <div class="panel-footer">
+        <button class="action-btn" id="listenOutput" title="Listen">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/>
+          </svg>
+          Listen
+        </button>
+        <button class="action-btn" id="copyOutput" title="Copy">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+          </svg>
+          Copy
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Translate button -->
+  <div class="translate-wrap">
+    <button class="translate-btn" id="translateBtn">Translate</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const inputText  = document.getElementById('inputText');
+  const outputText = document.getElementById('outputText');
+  const sourceLang = document.getElementById('sourceLang');
+  const targetLang = document.getElementById('targetLang');
+  const charCount  = document.getElementById('charCount');
+  const translateBtn = document.getElementById('translateBtn');
+  const swapBtn    = document.getElementById('swapBtn');
+  const toast      = document.getElementById('toast');
+
+  // ── Dark mode toggle ──
+  const themeBtn = document.getElementById('themeBtn');
+  const icon  = themeBtn.querySelector('.icon');
+  const label = themeBtn.querySelector('.label');
+  let dark = false;
+
+  themeBtn.addEventListener('click', () => {
+    dark = !dark;
+    document.body.classList.toggle('dark', dark);
+    icon.textContent  = dark ? '☀️' : '🌙';
+    label.textContent = dark ? 'Light mode' : 'Dark mode';
+  });
+
+  // ── Char counter ──
+  function updateCount() {
+    const len = inputText.value.length;
+    charCount.textContent = `${len}/500`;
+    charCount.className = 'char-count' + (len > 480 ? ' warn' : '') + (len >= 500 ? ' over' : '');
+  }
+
+  // ── Toast ──
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  // ── Translate ──
+  async function translate() {
+    const q    = inputText.value.trim();
+    if (!q) return;
+
+    const src  = sourceLang.value;
+    const tgt  = targetLang.value;
+    const pair = `${src === 'auto' ? 'autodetect' : src}|${tgt}`;
+
+    translateBtn.disabled = true;
+    translateBtn.innerHTML = '<span class="loader"></span>Translating…';
+    outputText.textContent = '';
+    outputText.className   = 'output-text placeholder';
+
+    try {
+      const url  = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${pair}`;
+      const res  = await fetch(url);
+      const data = await res.json();
+      const translated = data?.responseData?.translatedText;
+
+      if (translated) {
+        outputText.textContent = translated;
+        outputText.className   = 'output-text';
+      } else {
+        outputText.textContent = 'Translation unavailable.';
+      }
+    } catch {
+      outputText.textContent = 'Error — check your connection.';
+    }
+
+    translateBtn.disabled = false;
+    translateBtn.textContent = 'Translate';
+  }
+
+  // ── Debounced auto-translate ──
+  let debounceTimer;
+  inputText.addEventListener('input', () => {
+    updateCount();
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(translate, 600);
+  });
+
+  // ── Manual translate ──
+  translateBtn.addEventListener('click', translate);
+
+  // ── Swap ──
+  swapBtn.addEventListener('click', () => {
+    const srcVal = sourceLang.value;
+    const tgtVal = targetLang.value;
+
+    // If source is auto-detect, don't swap
+    if (srcVal === 'auto') { showToast('Select a source language first'); return; }
+
+    // Swap select values
+    sourceLang.value = tgtVal;
+    targetLang.value = srcVal;
+
+    // Swap text content
+    const inputVal = inputText.value;
+    const outputVal = outputText.textContent;
+    inputText.value = outputVal;
+    outputText.textContent = inputVal;
+    updateCount();
+
+    // Spin animation
+    swapBtn.classList.add('spin');
+    setTimeout(() => swapBtn.classList.remove('spin'), 350);
+
+    translate();
+  });
+
+  // ── Copy ──
+  document.getElementById('copyInput').addEventListener('click', () => {
+    navigator.clipboard.writeText(inputText.value).then(() => showToast('Input copied!'));
+  });
+  document.getElementById('copyOutput').addEventListener('click', () => {
+    const txt = outputText.textContent;
+    if (txt) navigator.clipboard.writeText(txt).then(() => showToast('Translation copied!'));
+  });
+
+  // ── Listen (TTS) ──
+  function speak(text, langCode) {
+    if (!text || !window.speechSynthesis) { showToast('TTS not supported'); return; }
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.lang = langCode === 'auto' ? 'en' : langCode;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utt);
+  }
+
+  document.getElementById('listenInput').addEventListener('click', () => {
+    speak(inputText.value, sourceLang.value);
+  });
+  document.getElementById('listenOutput').addEventListener('click', () => {
+    speak(outputText.textContent, targetLang.value);
+  });
+
+  // ── Init ──
+  updateCount();
+  // Default translation already shown; trigger a fresh one on load
+  translate();
+</script>
+</body>
+</html>
